@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Plan Locator · Ubicación de fotografías en planta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5fb,#0f121c);--panel:light-dark(#ffffff,#161a27);--panel2:light-dark(#eef0fa,#1c2133);
+--line:light-dark(#dde1ef,#262c42);--ink:light-dark(#131722,#e3e6f0);--mute:light-dark(#5d6275,#8d93a8);
+--acc:light-dark(#3b4fd8,#6c7dff);--acc2:light-dark(#7a4fd6,#a184ff);--accbg:light-dark(#e6e9ff,#232a4d);
+--pin:#f23645;--ok:#22ab94}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding:14px max(3vw,16px);background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff}
+h1{margin:0;font-size:20px;font-weight:600}
+header p{margin:2px 0 0;font-size:13px;opacity:.9}
+.status{font-size:13px;display:flex;align-items:center;gap:8px}
+.status i{width:8px;height:8px;border-radius:50%;background:#fff;opacity:.6}
+.status.ok i{background:#8ff0d9;opacity:1}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px max(3vw,16px);border-bottom:1px solid var(--line);background:var(--panel);align-items:center}
+button,.btn{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--acc)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+#tabs{display:flex;flex-wrap:wrap;gap:6px}
+#tabs button[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
+.tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+input[type=file]{display:none}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:calc(100vh - 130px)}
+.stage{overflow:auto;padding:16px}
+.sheet{position:relative;margin:0 auto;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.15);touch-action:none}
+.sheet img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.pin{position:absolute;width:0;height:0}
+.cone{position:absolute;left:-70px;top:-70px;width:140px;height:140px;pointer-events:none}
+.cone path{fill:url(#beam)}
+.handle{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;border:2px solid var(--pin);cursor:grab;z-index:6;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.dot{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--pin);color:#fff;border:1.5px solid #fff;font:600 10px/19px Inter,sans-serif;text-align:center;cursor:grab;box-shadow:0 1px 3px rgba(0,0,0,.35);user-select:none}
+.dot.drag{cursor:grabbing;transform:scale(1.25)}
+.dot.sel{outline:3px solid var(--acc);outline-offset:1px}
+.pin.sel{z-index:4}
+aside{border-left:1px solid var(--line);background:var(--panel);padding:14px 16px;overflow:auto;max-height:calc(100vh - 130px);position:sticky;top:0}
+aside h2{font-size:14px;margin:0 0 6px}
+.hint{font-size:13px;color:var(--mute);margin:0 0 12px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line);font-size:13px;border-radius:6px}
+li.sel{background:var(--accbg)}
+li .n{width:22px;height:22px;border-radius:50%;background:var(--pin);color:#fff;font-size:10px;font-weight:600;display:grid;place-items:center;cursor:pointer}
+li input{font:inherit;font-size:13px;border:1px solid transparent;background:transparent;color:var(--ink);padding:4px 6px;border-radius:6px;width:100%}
+li input:hover,li input:focus{border-color:var(--line);background:var(--panel2)}
+li .ori{grid-column:2/-1;font-size:11px;color:var(--mute);margin:-4px 0 0 6px}
+li button{min-height:30px;padding:0 8px;font-size:13px}
+select{font:inherit;font-size:13px;min-height:30px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);max-width:100px}
+.empty{color:var(--mute);font-size:13px}
+.danger{color:var(--pin)}
+@media(max-width:820px){main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line);max-height:none;position:static}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Photo Plan Locator</h1>
+    <p>Ubica cada fotografía sobre la planta y orienta hacia dónde mira.</p>
+  </div>
+  <div class="status" id="status"><i></i><span>Cargando…</span></div>
+</header>
+<nav>
+  <div id="tabs"></div>
+  <label class="btn" title="Agregar una planta (imagen PNG o JPG)">+ Planta<input type="file" id="addPlan" accept="image/*" multiple></label>
+  <div class="tools">
+    <button id="zout" aria-label="Alejar">−</button>
+    <button id="zin" aria-label="Acercar">+</button>
+    <button id="upb" title="La foto seleccionada mira hacia el techo">Vista hacia arriba</button>
+    <button id="undo">Deshacer</button>
+    <button id="png">Exportar imagen</button>
+    <button id="exp">Guardar proyecto</button>
+    <label class="btn">Abrir proyecto<input type="file" id="imp" accept=".json,application/json"></label>
+  </div>
+</nav>
+<main>
+  <div class="stage" id="stage"><div class="sheet" id="sheet"><img id="plan" alt="Planta"><svg width="0" height="0" style="position:absolute"><defs><radialGradient id="beam" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="24.5"><stop offset="0%" stop-color="#f23645" stop-opacity=".8"/><stop offset="100%" stop-color="#f23645" stop-opacity=".08"/></radialGradient></defs></svg></div></div>
+  <aside>
+    <h2 id="listTitle">Fotografías</h2>
+    <p class="hint">Agrega una foto y arrástrala a su sitio. Al seleccionarla aparece un círculo blanco: gíralo para indicar hacia dónde mira.</p>
+    <div class="row"><button class="pri" id="addPhoto">+ Foto</button><button id="renPlan">Renombrar planta</button><button id="delPlan" class="danger">Quitar planta</button></div>
+    <ul id="list"></ul>
+  </aside>
+</main>
+<script>
+{
+const KEY="photo-plan-locator";
+const $=id=>document.getElementById(id);
+const sheet=$("sheet"),plan=$("plan"),list=$("list"),st=$("status");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// planta de ejemplo: un piso simple dibujado en SVG
+const DEMO_SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560"><rect width="800" height="560" fill="#fff"/><g fill="none" stroke="#222" stroke-width="10"><rect x="60" y="60" width="680" height="440"/><path d="M380 60v170M380 300v200M60 300h250M450 300h290M560 300v200"/></g><g fill="#fff"><rect x="240" y="295" width="60" height="10"/><rect x="375" y="240" width="10" height="55"/><rect x="590" y="295" width="60" height="10"/><rect x="460" y="495" width="80" height="10"/></g><g stroke="#222" stroke-width="2" fill="none"><path d="M140 60h100M520 60h120M60 380v70M740 120v100"/></g><g font-family="Arial" font-size="18" fill="#888" text-anchor="middle"><text x="220" y="190">Estar - comedor</text><text x="560" y="190">Cocina</text><text x="185" y="410">Dormitorio 1</text><text x="470" y="410">Baño</text><text x="650" y="410">Dormitorio 2</text></g></svg>`;
+const DEMO={plans:[{name:"Planta ejemplo",src:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(DEMO_SVG)}],
+  photos:[{n:1,t:"Vista del estar",p:0,x:.18,y:.3,a:90},{n:2,t:"Cocina hacia la ventana",p:0,x:.72,y:.42,a:0},{n:3,t:"Pasillo",p:0,x:.5,y:.6,a:270}]};
+
+let S=JSON.parse(JSON.stringify(DEMO)),page=0,zoom=1,sel=null,hist=[];
+
+function status(ok,txt){st.className="status"+(ok?" ok":"");st.querySelector("span").textContent=txt}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));status(true,"Guardado en este navegador")}catch(e){status(false,"No se pudo guardar: usa «Guardar proyecto»")}}
+function snapshot(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}
+function setZoom(){const base=Math.min($("stage").clientWidth-32,1100);sheet.style.width=Math.max(320,base*zoom)+"px"}
+function nextN(){return S.photos.reduce((m,f)=>Math.max(m,f.n),0)+1}
+
+function render(){
+  if(page>=S.plans.length)page=Math.max(0,S.plans.length-1);
+  $("tabs").innerHTML=S.plans.map((p,i)=>`<button data-p="${i}" aria-pressed="${i===page}">${esc(p.name)}</button>`).join("");
+  const P=S.plans[page];
+  sheet.style.display=P?"":"none";
+  if(P&&plan.getAttribute("src")!==P.src)plan.src=P.src;
+  sheet.querySelectorAll(".pin").forEach(d=>d.remove());
+  const here=S.photos.filter(f=>f.p===page);
+  here.forEach(f=>{const w=document.createElement("div");
+    w.className="pin"+(sel===f.n?" sel":"");w.dataset.n=f.n;
+    w.style.left=(f.x*100)+"%";w.style.top=(f.y*100)+"%";
+    let h="";
+    if(f.up)h+=`<svg class="cone" viewBox="-46 -46 92 92"><circle r="15" fill="url(#beam)"/></svg>`;
+    else if(f.a!=null)h+=`<svg class="cone" viewBox="-46 -46 92 92" style="transform:rotate(${f.a}deg)"><path d="M0 0 L-12.25 -21.2 A24.5 24.5 0 0 1 12.25 -21.2 Z"/></svg>`;
+    h+=`<div class="dot${sel===f.n?" sel":""}" data-n="${f.n}" title="${f.n} · ${esc(f.t)}">${f.n}</div>`;
+    if(sel===f.n&&!f.up){const a=((f.a??0)-90)*Math.PI/180;h+=`<div class="handle" data-n="${f.n}" style="left:${Math.cos(a)*42}px;top:${Math.sin(a)*42}px" title="Girar"></div>`}
+    w.innerHTML=h;sheet.appendChild(w)});
+  $("listTitle").textContent=P?`${P.name} · ${here.length} fotografías`:"Agrega una planta para empezar";
+  const opts=n=>S.plans.map((p,i)=>`<option value="${i}"${i===page?" selected":""}>${esc(p.name)}</option>`).join("");
+  list.innerHTML=here.length?here.sort((a,b)=>a.n-b.n).map(f=>`<li class="${sel===f.n?"sel":""}" data-n="${f.n}"><span class="n">${f.n}</span><input value="${esc(f.t)}" data-n="${f.n}" aria-label="Nombre de la foto ${f.n}"><select data-n="${f.n}" aria-label="Mover a otra planta">${opts()}</select><button data-del="${f.n}" aria-label="Quitar foto ${f.n}">×</button><span class="ori">${f.up?"Mira hacia arriba":f.a==null?"Sin orientar":"Orientada a "+f.a+"°"}</span></li>`).join(""):`<li class="empty" style="display:block">Sin fotos en esta planta.</li>`;
+}
+
+// arrastrar y girar
+let drag=null;
+sheet.addEventListener("pointerdown",e=>{
+  const hd=e.target.closest(".handle"),d=e.target.closest(".dot");if(!hd&&!d)return;e.preventDefault();
+  const n=+(hd||d).dataset.n;snapshot();
+  if(!hd&&sel!==n){sel=n;render()}
+  drag={mode:hd?"rot":"move",n,el:sheet.querySelector(`.pin[data-n="${n}"]`)};sheet.setPointerCapture(e.pointerId);
+  drag.el.querySelector(".dot").classList.add("drag")});
+sheet.addEventListener("pointermove",e=>{if(!drag)return;const r=sheet.getBoundingClientRect(),f=S.photos.find(x=>x.n===drag.n);
+  if(drag.mode==="move"){
+    f.x=+Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)).toFixed(4);f.y=+Math.min(1,Math.max(0,(e.clientY-r.top)/r.height)).toFixed(4);
+    drag.el.style.left=f.x*100+"%";drag.el.style.top=f.y*100+"%";
+  }else{
+    const cx=r.left+f.x*r.width,cy=r.top+f.y*r.height;
+    f.a=Math.round((Math.atan2(e.clientY-cy,e.clientX-cx)*180/Math.PI+90+360)%360);
+    let c=drag.el.querySelector(".cone");
+    if(!c){render();drag.el=sheet.querySelector(`.pin[data-n="${drag.n}"]`);c=drag.el.querySelector(".cone")}
+    c.style.transform=`rotate(${f.a}deg)`;const hd=drag.el.querySelector(".handle"),rad=(f.a-90)*Math.PI/180;
+    if(hd){hd.style.left=Math.cos(rad)*42+"px";hd.style.top=Math.sin(rad)*42+"px"}
+  }});
+const end=()=>{if(!drag)return;drag=null;save();render()};
+sheet.addEventListener("pointerup",end);sheet.addEventListener("pointercancel",end);
+
+// botones
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;page=+b.dataset.p;sel=null;render()});
+$("zin").onclick=()=>{zoom=Math.min(3,zoom+.25);setZoom()};
+$("zout").onclick=()=>{zoom=Math.max(.5,zoom-.25);setZoom()};
+$("upb").onclick=()=>{const f=S.photos.find(x=>x.n===sel);if(!f)return;snapshot();f.up=!f.up;save();render()};
+$("undo").onclick=()=>{if(!hist.length)return;S=JSON.parse(hist.pop());save();render()};
+$("addPhoto").onclick=()=>{if(!S.plans.length)return;snapshot();const n=nextN();S.photos.push({n,t:"Foto "+n,p:page,x:.5,y:.5,a:null});sel=n;save();render()};
+$("renPlan").onclick=()=>{const P=S.plans[page];if(!P)return;const v=prompt("Nombre de la planta",P.name);if(v&&v.trim()){snapshot();P.name=v.trim();save();render()}};
+$("delPlan").onclick=()=>{const P=S.plans[page];if(!P)return;const k=S.photos.filter(f=>f.p===page).length;
+  if(!confirm(`¿Quitar «${P.name}»${k?` y sus ${k} fotos`:""}? Puedes deshacerlo con «Deshacer».`))return;
+  snapshot();S.photos=S.photos.filter(f=>f.p!==page).map(f=>({...f,p:f.p>page?f.p-1:f.p}));S.plans.splice(page,1);page=Math.max(0,page-1);sel=null;save();render()};
+$("addPlan").onchange=async e=>{const files=[...e.target.files];if(!files.length)return;snapshot();
+  for(const file of files){const src=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file)});
+    S.plans.push({name:file.name.replace(/\.[^.]+$/,""),src})}
+  page=S.plans.length-1;sel=null;e.target.value="";save();render()};
+list.addEventListener("click",e=>{const del=e.target.closest("[data-del]");if(del){snapshot();S.photos=S.photos.filter(f=>f.n!==+del.dataset.del);sel=null;save();render();return}
+  const li=e.target.closest("li[data-n]");if(!li||e.target.matches("select,input"))return;sel=+li.dataset.n;render()});
+list.addEventListener("focusin",e=>{if(e.target.matches("input[data-n]")&&sel!==+e.target.dataset.n){sel=+e.target.dataset.n;sheet.querySelectorAll(".pin").forEach(p=>p.classList.toggle("sel",+p.dataset.n===sel))}});
+list.addEventListener("change",e=>{const n=+e.target.dataset.n,f=S.photos.find(x=>x.n===n);if(!f)return;snapshot();
+  if(e.target.matches("input")){f.t=e.target.value.trim()||("Foto "+n);save();render();return}
+  if(e.target.matches("select")){f.p=+e.target.value;f.x=.5;f.y=.5;page=f.p;sel=n;save();render()}});
+
+// guardar y abrir proyecto (incluye las imágenes de las plantas)
+$("exp").onclick=()=>{const b=new Blob([JSON.stringify(S)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="ubicacion-fotos.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$("imp").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const d=JSON.parse(await file.text());if(!Array.isArray(d.plans)||!Array.isArray(d.photos))throw 0;snapshot();S=d;page=0;sel=null;save();render()}catch(err){alert("El archivo no es un proyecto válido.")}e.target.value=""};
+
+// exportar la planta con los puntos como imagen PNG
+$("png").onclick=()=>{const P=S.plans[page];if(!P)return;const im=new Image();im.onload=()=>{
+  const W=Math.max(1600,im.naturalWidth||1600),H=Math.round(W*(im.naturalHeight||1)/(im.naturalWidth||1)),k=W/sheet.clientWidth;
+  const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);g.drawImage(im,0,0,W,H);
+  S.photos.filter(f=>f.p===page).forEach(f=>{const x=f.x*W,y=f.y*H,R=24.5*k*1.52;
+    const gr=g.createRadialGradient(x,y,0,x,y,f.up?15*k*1.52:R);gr.addColorStop(0,"rgba(242,54,69,.8)");gr.addColorStop(1,"rgba(242,54,69,.08)");g.fillStyle=gr;
+    if(f.up){g.beginPath();g.arc(x,y,15*k*1.52,0,7);g.fill()}
+    else if(f.a!=null){const a=(f.a-90)*Math.PI/180;g.beginPath();g.moveTo(x,y);g.arc(x,y,R,a-Math.PI/6,a+Math.PI/6);g.closePath();g.fill()}
+    g.beginPath();g.arc(x,y,11*k,0,7);g.fillStyle="#f23645";g.fill();g.lineWidth=1.5*k;g.strokeStyle="#fff";g.stroke();
+    g.fillStyle="#fff";g.font=`600 ${10*k}px Inter, Arial, sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(f.n,x,y+.5*k)});
+  const a=document.createElement("a");a.href=c.toDataURL("image/png");a.download=P.name.replace(/[^\w\- ]+/g,"")+" - fotos.png";a.click()};im.src=P.src};
+
+new ResizeObserver(setZoom).observe($("stage"));
+try{const ls=localStorage.getItem(KEY);if(ls){const d=JSON.parse(ls);if(d&&Array.isArray(d.plans))S=d}}catch(e){}
+setZoom();render();status(false,"Los cambios se guardan en este navegador");
+}
+</script>
+</body>
+</html>
